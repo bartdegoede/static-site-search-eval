@@ -1,4 +1,7 @@
+import json
+
 import numpy as np
+import pytest
 
 from sss_eval.rank import cosine_scores, rollup_to_posts, rrf
 
@@ -37,16 +40,47 @@ def test_cosine_scores_does_not_mutate_docs():
     np.testing.assert_array_equal(docs, docs_copy)
 
 
+def test_cosine_scores_rejects_an_int8_query():
+    q = np.array([100, 0], dtype=np.int8)
+    docs = np.array([[1.0, 0.0]], dtype=np.float32)
+    with pytest.raises(TypeError, match="floating point"):
+        cosine_scores(q, docs)
+
+
+def test_cosine_scores_of_int8_docs_match_dequantized_float_docs():
+    # Cosine is scale-invariant per row, so int8 docs (the on-disk form)
+    # score identically to their dequantized float32 form -- the browser
+    # never has to dequantize the document matrix.
+    rng = np.random.default_rng(0)
+    q = rng.normal(size=64).astype(np.float32)
+    docs_i8 = rng.integers(-127, 128, size=(5, 64), dtype=np.int8)
+    from_int8 = cosine_scores(q, docs_i8)
+    from_float = cosine_scores(q, docs_i8.astype(np.float32))
+    np.testing.assert_allclose(from_int8, from_float, atol=1e-6)
+
+
 def test_rollup_takes_the_best_chunk_per_post_and_sorts_descending():
     posts = ["a", "b", "a", "b"]
     scores = np.array([0.1, 0.9, 0.7, 0.2], dtype=np.float32)
-    assert rollup_to_posts(posts, scores) == [("b", 0.9), ("a", 0.7)]
+    got = rollup_to_posts(posts, scores)
+    assert [p for p, _ in got] == ["b", "a"]
+    assert [s for _, s in got] == pytest.approx([0.9, 0.7], rel=1e-6)
+    assert all(type(s) is float for _, s in got)  # no numpy types escape
 
 
 def test_rollup_records_the_winning_chunk_index_when_asked():
     posts = ["a", "a"]
     scores = np.array([0.1, 0.7], dtype=np.float32)
-    assert rollup_to_posts(posts, scores, with_index=True) == [("a", 0.7, 1)]
+    ((post, score, idx),) = rollup_to_posts(posts, scores, with_index=True)
+    assert (post, idx) == ("a", 1)
+    assert score == pytest.approx(0.7, rel=1e-6)
+
+
+def test_rollup_scores_survive_json_dumps():
+    posts = ["a", "b"]
+    scores = np.array([0.1, 0.9], dtype=np.float32)
+    # np.float32 is not JSON-serializable; plain float is.
+    assert json.loads(json.dumps(rollup_to_posts(posts, scores)))
 
 
 def test_rollup_tie_breaks_by_post_id_for_reproducibility():
