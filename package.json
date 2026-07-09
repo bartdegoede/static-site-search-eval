@@ -1,0 +1,9 @@
+{
+  "name": "static-site-search-eval-node",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@huggingface/transformers": "^3.3.0",
+    "fuse.js": "^7.1.0"
+  }
+}
