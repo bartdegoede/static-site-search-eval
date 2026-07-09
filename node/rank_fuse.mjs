@@ -21,8 +21,19 @@ const queries = readFileSync(queriesPath, "utf8")
   .filter((l) => l.startsWith("query:"))
   .map((l) => l.slice(l.indexOf(":") + 1).trim().replace(/^["']|["']$/g, ""));
 
+// This must stay byte-for-byte equivalent to the site's fuseOptions, or the
+// keyword arm of the eval measures a search engine nobody runs.
+//
+// `ignoreLocation` is load-bearing. Fuse's default location/distance scoring
+// only rewards matches near the start of a field, so `pydub` (first occurrence
+// at char 3712 of a 14803-char post) scored 0 hits under the original
+// `location: 0, distance: 1000`. Same for `mmh3` and `hnsw`. Benchmarking
+// semantic search against that would have been beating a strawman.
 const fuse = new Fuse(docs, {
-  threshold: 0.4,
+  isCaseSensitive: false,
+  shouldSort: true,
+  ignoreLocation: true,
+  threshold: 0.2,
   minMatchCharLength: 2,
   keys: [
     { name: "title", weight: 0.8 },
