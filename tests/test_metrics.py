@@ -43,3 +43,11 @@ def test_mrr_of_an_empty_ranking_is_zero():
 def test_recall_and_mrr_with_k_zero_examine_nothing_and_score_zero():
     assert recall_at_k(["a"], {"a"}, k=0) == 0.0
     assert mrr_at_k(["a"], {"a"}, k=0) == 0.0
+
+
+def test_negative_k_is_an_error_not_a_misleading_slice():
+    # ranking[:-1] would silently drop the last item and mislead; reject it.
+    with pytest.raises(ValueError, match="non-negative"):
+        recall_at_k(["a", "b"], {"a"}, k=-1)
+    with pytest.raises(ValueError, match="non-negative"):
+        mrr_at_k(["a", "b"], {"a"}, k=-1)

@@ -16,6 +16,8 @@ def recall_at_k(ranking: Sequence[str], relevant: set[str], k: int) -> float:
     Duplicate ids within the top k are deduplicated before intersecting,
     so a document repeated in `ranking` cannot inflate the score.
     """
+    if k < 0:
+        raise ValueError(f"k must be non-negative, got {k}")
     if not relevant:
         return 0.0
     return len(set(ranking[:k]) & relevant) / len(relevant)
@@ -23,6 +25,8 @@ def recall_at_k(ranking: Sequence[str], relevant: set[str], k: int) -> float:
 
 def mrr_at_k(ranking: Sequence[str], relevant: set[str], k: int) -> float:
     """Reciprocal rank of the first relevant document within the top k."""
+    if k < 0:
+        raise ValueError(f"k must be non-negative, got {k}")
     for rank, doc in enumerate(ranking[:k], start=1):
         if doc in relevant:
             return 1.0 / rank
