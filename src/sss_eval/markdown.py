@@ -26,6 +26,14 @@ _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _STASH = re.compile(r"\x00(\d+)\x00")
 _BLANK_RUN = re.compile(r"\n{3,}")
 
+# CommonMark forbids intraword `_` emphasis, which is why `free_ssl` and
+# `snake_case` must survive. `*` has no such rule, so require non-space
+# immediately inside the delimiters to avoid eating `2 * 3 * 4`.
+_STRONG_STAR = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.DOTALL)
+_STRONG_US = re.compile(r"(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)", re.DOTALL)
+_EM_STAR = re.compile(r"\*(?=\S)([^*]+?)(?<=\S)\*")
+_EM_US = re.compile(r"(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)")
+
 
 def strip_front_matter(text: str) -> str:
     """Remove only a leading `---` delimited YAML block."""
@@ -73,9 +81,23 @@ def strip_html(text: str) -> str:
     return _TAG.sub(" ", _COMMENT.sub(" ", text))
 
 
+def strip_inline_emphasis(text: str) -> str:
+    """Remove `**strong**`, `__strong__`, `*em*`, `_em_`, keeping the inner text.
+
+    Goldmark slugifies a heading's rendered *text content*, so `## It _most
+    definitely_ needs supervision` becomes `it-most-definitely-needs-supervision`.
+    Leaving the markers in produces `it-_most-definitely_-needs-supervision` and a
+    dead `#fragment` link. Strong is stripped before em so `**x**` does not become `*x*`.
+    """
+    text = _STRONG_STAR.sub(r"\1", text)
+    text = _STRONG_US.sub(r"\1", text)
+    text = _EM_STAR.sub(r"\1", text)
+    return _EM_US.sub(r"\1", text)
+
+
 def to_prose(text: str) -> str:
-    """Full pipeline: strip front matter, fenced code, shortcodes, HTML, images
-    and link URLs, returning the embeddable prose.
+    """Full pipeline: strip front matter, fenced code, shortcodes, HTML, images,
+    link URLs and inline emphasis markers, returning the embeddable prose.
 
     Inline code spans are unwrapped (backticks dropped, content kept) after being
     protected from `strip_html` -- a span like `<ShortName>` is real prose whose
@@ -83,6 +105,11 @@ def to_prose(text: str) -> str:
     dropped from the restored content: they are punctuation noise for a mean-pooled
     embedding, and keeping them would reintroduce a tag-shaped token that a second
     pass of `strip_html` would delete (breaking idempotency).
+
+    Inline emphasis (`**strong**`, `_em_`) is stripped after links (whose text can
+    contain emphasis) but before inline code is restored (so code content like
+    `a_b_c` is never touched), matching how Goldmark slugifies a heading's rendered
+    text content -- see `strip_inline_emphasis`.
     """
     text = strip_front_matter(text)
     text = strip_code_blocks(text)
@@ -98,5 +125,6 @@ def to_prose(text: str) -> str:
     text = strip_html(text)
     text = _IMAGE.sub(" ", text)
     text = _LINK.sub(r"\1", text)
+    text = strip_inline_emphasis(text)
     text = _STASH.sub(lambda m: spans[int(m.group(1))], text)
     return _BLANK_RUN.sub("\n\n", text).strip()

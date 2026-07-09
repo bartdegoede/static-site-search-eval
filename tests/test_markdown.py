@@ -5,6 +5,7 @@ from sss_eval.markdown import (
     strip_code_blocks,
     strip_shortcodes,
     strip_html,
+    strip_inline_emphasis,
     to_prose,
 )
 
@@ -146,3 +147,37 @@ def test_to_prose_is_idempotent_across_the_corpus():
     for p in sorted(_CORPUS.glob("*.md")):
         once = to_prose(p.read_text())
         assert to_prose(once) == once, p.name
+
+
+# --- Inline emphasis stripping (heading anchors must match Goldmark) ---
+
+
+def test_strip_inline_emphasis_removes_markers_keeps_text():
+    assert strip_inline_emphasis("It _most definitely_ needs supervision") == (
+        "It most definitely needs supervision"
+    )
+    assert strip_inline_emphasis("**bold** and *ital*") == "bold and ital"
+    assert strip_inline_emphasis("__strong__ here") == "strong here"
+
+
+def test_strip_inline_emphasis_leaves_intraword_underscores_alone():
+    """CommonMark forbids intraword `_` emphasis; `free_ssl` is a real heading word."""
+    assert strip_inline_emphasis("free_ssl and re-use") == "free_ssl and re-use"
+    assert strip_inline_emphasis("snake_case_name") == "snake_case_name"
+
+
+def test_strip_inline_emphasis_does_not_eat_multiplication():
+    assert strip_inline_emphasis("2 * 3 * 4") == "2 * 3 * 4"
+
+
+def test_strip_inline_emphasis_strips_strong_before_em():
+    assert strip_inline_emphasis("***both***") == "both"
+
+
+def test_to_prose_strips_emphasis_from_headings():
+    src = "---\ntitle: t\n---\n\n## It _most definitely_ needs supervision\n\nBody.\n"
+    assert "## It most definitely needs supervision" in to_prose(src)
+
+
+def test_to_prose_does_not_strip_emphasis_inside_inline_code():
+    assert "a_b_c" in to_prose("Use `a_b_c` here.")
