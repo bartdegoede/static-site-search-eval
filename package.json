@@ -4,6 +4,8 @@
   "type": "module",
   "devDependencies": {
     "@huggingface/transformers": "^3.3.0",
+    "@ternlight/base": "^0.1.0",
+    "@ternlight/mini": "^0.1.0",
     "fuse.js": "^7.1.0"
   }
 }

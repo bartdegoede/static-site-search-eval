@@ -11,6 +11,12 @@ importers:
       '@huggingface/transformers':
         specifier: ^3.3.0
         version: 3.8.1
+      '@ternlight/base':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@ternlight/mini':
+        specifier: ^0.1.0
+        version: 0.1.0
       fuse.js:
         specifier: ^7.1.0
         version: 7.4.2
@@ -210,6 +216,14 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+
+  '@ternlight/base@0.1.0':
+    resolution: {integrity: sha512-LpPdlH9Q0eX8nNtjqaXvSQXOV5MvOgxdQr+aCiBpvGEOExbAp10DD5yyrujliOG0lW8evCrngxkNmXWslIwpdw==}
+    engines: {node: '>=18'}
+
+  '@ternlight/mini@0.1.0':
+    resolution: {integrity: sha512-YuBODYpRoXWuH3fTw2pSvlm39VkbVuKybXJwgybzMSZQjck92ZWD1MEQj5K/ANdlW3EvsqrH/NZxbKE5rwSOzA==}
+    engines: {node: '>=18'}
 
   '@types/node@26.1.1':
     resolution: {integrity: sha512-nxAkRSVkN1Y0JC1W8ky/fTfkGsMmcrRsbx+3XoZE+rMOX71kLYTV7fLXpqud1GpbpP5TuffXFqfX7fH2GgZREw==}
@@ -495,6 +509,10 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
+
+  '@ternlight/base@0.1.0': {}
+
+  '@ternlight/mini@0.1.0': {}
 
   '@types/node@26.1.1':
     dependencies:
