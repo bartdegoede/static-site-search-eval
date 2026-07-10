@@ -193,7 +193,10 @@ def _format_row(result: ArmResult, is_winner: bool) -> list[str]:
     marker = "*" if is_winner else ""
     dagger = "†" if not result.swept else ""
     name = f"{result.name}{dagger}{marker}"
-    mb = result.download_bytes / (1024 * 1024)
+    # Decimal MB (10^6), matching how download sizes are conventionally quoted.
+    # This column used to divide by 1024**2 while still saying "MB", which
+    # understated every arm by 4.8%.
+    mb = result.download_bytes / 1e6
     row = [
         name,
         f"{mb:.2f}",
